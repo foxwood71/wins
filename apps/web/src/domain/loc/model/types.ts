@@ -3,7 +3,9 @@
 // =============================================================================
 // 1. Common Code Entities
 // =============================================================================
-export interface FacilityCategory {
+
+// 1. 공통 기반 인터페이스 정의
+export interface BaseCode {
   id: number;
   code: string;
   name: string;
@@ -13,25 +15,13 @@ export interface FacilityCategory {
   updated_at?: Date | string;
 }
 
-export interface SpaceType {
-  id: number;
-  code: string;
-  name: string;
-  description?: string;
-  is_active?: boolean;
-  created_at?: Date | string;
-  updated_at?: Date | string;
-}
+//2. 멤버가 없는 경우 interface 대신 type을 사용합니다 (ESLint 에러 해결)
+export type FacilityCategory = BaseCode;
+export type SpaceType = BaseCode;
 
-export interface SpaceFunction {
-  id: number;
-  code: string;
-  name: string;
+// 3. 멤버가 추가되는 경우는 기존처럼 interface를 사용할 수 있습니다.
+export interface SpaceFunction extends BaseCode {
   category?: string;
-  description?: string;
-  is_active?: boolean;
-  created_at?: Date | string;
-  updated_at?: Date | string;
 }
 
 // =============================================================================

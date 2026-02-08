@@ -1,28 +1,36 @@
 "use client";
 
-import {
-  useState,
-  useCallback,
-  useEffect,
-  useMemo,
-  ComponentType,
-} from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import {
   fetchLocations,
   deleteLocation,
   createLocation,
-} from "@/loc/lib/repository";
-import { Facility, Space } from "@/loc/model/types";
-import { useLocationTree, LocationNode } from "./use-location-tree";
-import { TreeDataItem } from "@/shared/components/ui/tree-view";
+  updateLocation,
+} from "@/loc/lib/location-repository";
+import {
+  Facility,
+  Space,
+  CreateLocationDto,
+  UpdateLocationDto,
+} from "@/loc/model/types";
+import { useLocationTreeLogic } from "./use-location-tree-logic";
 
 export function useLocationManagement() {
   // 1. [State] 데이터와 UI 상태
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [selectedNodeId, setSelectedKey] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [isAllExpanded, setIsAllExpanded] = useState(false);
+
+  // 🔴 [삭제] 중복된 상태입니다. filters.search 하나로 통합합니다.
+  // const [searchTerm, setSearchTerm] = useState("");
+
+  // 필터 상태 관리 (트리 로직은 이것을 바라봅니다)
+  const [filters, setFilters] = useState({
+    search: "",
+    categoryId: null as string | null,
+    facilityId: null as string | null,
+    functionId: null as string | null,
+  });
 
   // 2. [Fetch] 데이터 로딩
   const loadData = useCallback(async () => {
@@ -42,24 +50,10 @@ export function useLocationManagement() {
     initData();
   }, [loadData]);
 
-  // 3. [Tree Build] 트리 생성
-  const rawTreeNodes = useLocationTree(searchTerm, facilities, spaces);
+  // 3. [Helper] 트리 데이터 생성
+  const treeData = useLocationTreeLogic(facilities, spaces, filters);
 
-  // 4. [Adapter] UI용 데이터 변환
-  const treeData = useMemo(() => {
-    const toTreeData = (nodes: LocationNode[]): TreeDataItem[] => {
-      return nodes.map((node) => ({
-        id: node.nodeId,
-        name: node.label,
-        icon: node.icon as ComponentType<{ className?: string }> | undefined,
-        children: node.children ? toTreeData(node.children) : undefined,
-        data: node.data,
-      }));
-    };
-    return toTreeData(rawTreeNodes);
-  }, [rawTreeNodes]);
-
-  // 5. [Helper] 현재 선택된 실제 데이터 찾기
+  // 4. [Helper] 현재 선택된 실제 데이터 찾기
   const selectedData = useMemo(() => {
     if (!selectedNodeId) return null;
     if (selectedNodeId.startsWith("fac-")) {
@@ -68,13 +62,33 @@ export function useLocationManagement() {
     return spaces.find((s) => `space-${s.id}` === selectedNodeId) || null;
   }, [selectedNodeId, facilities, spaces]);
 
-  // 6. [Actions] 비즈니스 로직 핸들러
+  // 5. [Actions] 비즈니스 로직 핸들러
   const actions = {
-    setSearchTerm,
+    // 🟢 [수정] 검색어를 입력받으면 filters.search를 업데이트합니다!
+    setSearchTerm: (term: string) => {
+      console.log(`[Hook] 🔄 검색어 변경 요청: "${term}"`);
+      setFilters((prev) => ({ ...prev, search: term }));
+    },
 
+    setFilter: (key: keyof typeof filters, value: string | null) => {
+      setFilters((prev) => ({
+        ...prev,
+        [key]: value === "all" ? null : value,
+      }));
+    },
     handleSelectNode: (id: string) => setSelectedKey(id),
 
-    handleToggleAll: () => setIsAllExpanded((prev) => !prev),
+    addFacility: async (data: Partial<Facility>) => {
+      const payload = { ...data, type: "facility" } as CreateLocationDto;
+      await createLocation(payload);
+      await loadData();
+    },
+
+    addSpace: async (data: Partial<Space>) => {
+      const payload = { ...data, type: "space" } as CreateLocationDto;
+      await createLocation(payload);
+      await loadData();
+    },
 
     handleDelete: async () => {
       if (!selectedNodeId || !selectedData) return;
@@ -82,26 +96,34 @@ export function useLocationManagement() {
         return;
 
       try {
-        // Repository 정의: deleteLocation(id: number, type: "facility" | "space")
         await deleteLocation(selectedData.id, selectedData.type);
-
         await loadData();
         setSelectedKey(null);
       } catch (e) {
         console.error(e);
-        alert("삭제 실패");
+        alert("삭제에 실패했습니다.");
       }
     },
 
-    saveFacility: async (data: Facility) => {
-      // createLocation은 DTO를 받으므로 필요한 데이터만 추출해서 전달하거나 그대로 전달
-      // (타입 호환성 확인 필요, 여기서는 예시로 data 전달)
-      await createLocation({ ...data, type: "facility" });
+    updateFacility: async (id: number, data: Partial<Facility>) => {
+      const payload = { ...data } as Partial<Facility>;
+      delete payload.id;
+      delete payload.category_info;
+      delete payload.created_at;
+      delete payload.updated_at;
+      delete payload.parent_id;
+      await updateLocation(id, payload as UpdateLocationDto);
       await loadData();
     },
 
-    saveSpace: async (data: Space) => {
-      await createLocation({ ...data, type: "space" });
+    updateSpace: async (id: number, data: Partial<Space>) => {
+      const payload = { ...data } as Partial<Space>;
+      delete payload.id;
+      delete payload.type_info;
+      delete payload.function_info;
+      delete payload.created_at;
+      delete payload.updated_at;
+      await updateLocation(id, payload as UpdateLocationDto);
       await loadData();
     },
   };
@@ -111,8 +133,8 @@ export function useLocationManagement() {
       treeData,
       selectedNodeId,
       selectedData,
-      searchTerm,
-      isAllExpanded,
+      filters,
+      facilities,
     },
     actions,
   };

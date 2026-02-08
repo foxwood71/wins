@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import * as LocService from "@/loc/lib/actions";
+import * as LocService from "@/domain/loc/lib/location-actions"; // 경로 확인 필요 (User provided path was @/loc/lib/location-actions)
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -11,11 +11,7 @@ function getErrorMessage(error: unknown): string {
 // =============================================================================
 export async function GET(request: Request) {
   try {
-    // 🟢 [수정] actions.ts의 getLocationList()는 이제 인자를 받지 않습니다.
-    // 전체 데이터를 한 번에 가져오므로 파라미터 파싱 로직이 필요 없습니다.
-
     const data = await LocService.getLocationList();
-
     return NextResponse.json(data);
   } catch (error: unknown) {
     return NextResponse.json(
@@ -36,13 +32,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
     }
 
+    // createLocation은 DTO를 받지만, 여기서는 body 전체를 넘겨주거나 매핑합니다.
     const newItem = await LocService.createLocation({
       name: body.name,
       code: body.code,
       type: body.type,
-      // 프론트에서 parent_id로 보내든 parentId로 보내든 처리
       parent_id: body.parent_id ?? body.parentId,
-
       facility_id: body.facility_id,
       category_id: body.category_id,
       space_type_id: body.space_type_id,
@@ -63,6 +58,39 @@ export async function POST(request: Request) {
 }
 
 // =============================================================================
+// 🟢 [추가] PUT: 수정
+// =============================================================================
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ id?: string[] }> },
+) {
+  try {
+    const resolvedParams = await params;
+    // URL이 /api/v1/loc/[id] 형태라고 가정하고 id 추출
+    // [[...id]] catch-all 라우트라면 id?.[0]이 실제 ID입니다.
+    const idParam = resolvedParams.id?.[0];
+
+    if (!idParam) {
+      return NextResponse.json({ error: "ID required" }, { status: 400 });
+    }
+
+    const body = await request.json();
+
+    // location-actions.ts에 추가한 updateLocation 호출
+    // body에는 { name, code, is_active ... } 등이 들어있습니다.
+    const updatedItem = await LocService.updateLocation(Number(idParam), body);
+
+    return NextResponse.json(updatedItem);
+  } catch (error: unknown) {
+    console.error("PUT Error:", error);
+    return NextResponse.json(
+      { error: getErrorMessage(error) },
+      { status: 500 },
+    );
+  }
+}
+
+// =============================================================================
 // DELETE: 삭제
 // =============================================================================
 export async function DELETE(
@@ -70,7 +98,6 @@ export async function DELETE(
   { params }: { params: Promise<{ id?: string[] }> },
 ) {
   try {
-    // 🟢 [핵심] params를 먼저 기다려(await) 줍니다.
     const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
 
