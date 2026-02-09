@@ -28,9 +28,9 @@ export function DetailPanel({
   onSave,
 }: DetailPanelProps) {
   return (
-    <div className="flex flex-col h-full gap-4 animate-in fade-in duration-300 font-sans min-w-0">
+    <div className="flex flex-col h-full gap-3 animate-in fade-in duration-300 font-sans min-w-0">
       {/* 상단 프로필 카드 */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm px-6 py-5 shrink-0 flex items-center gap-5 text-slate-900">
+      <div className="h-29.5 bg-white rounded-xl border border-slate-200 shadow-sm px-6 py-5 shrink-0 flex items-center gap-5 text-slate-900">
         <div className="h-16 w-16 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-center text-slate-300 shadow-inner">
           <Icon className="h-8 w-8" />
         </div>

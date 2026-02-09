@@ -35,7 +35,7 @@ import { Input } from "@/shared/components/ui/input";
 import { ToolbarButton } from "@/shared/components/layout/app-content";
 import { VariantProps } from "class-variance-authority";
 
-// (TreeNodeData, Context, 헬퍼 함수 등은 로직 유지를 위해 기존과 동일)
+// (타입 및 헬퍼 함수 생략 - 이전과 동일)
 export interface TreeNodeData {
   id: string;
   name: string;
@@ -105,6 +105,7 @@ const NodeRenderer = ({
       resolvedIcon = hasChildren ? (isOpen ? FolderOpen : Folder) : Box;
     else resolvedIcon = hasChildren ? (isOpen ? FolderOpen : Folder) : File;
   }
+
   const badge = getItemBadge?.(item);
 
   return (
@@ -236,11 +237,13 @@ export function TreePanel({
       prevSelectedIdRef.current = selectedId;
     }
   }, [selectedId]);
+
   const handleToggleAll = () => {
     if (isAllExpanded) treeRef.current?.closeAll();
     else treeRef.current?.openAll();
     setIsAllExpanded(!isAllExpanded);
   };
+
   const handleTriggerSearch = () => {
     if (onSearch) onSearch(keyword);
   };
@@ -304,17 +307,12 @@ export function TreePanel({
   }, [treeData, selectedId]);
 
   return (
-    // 🟢 [최외곽] 전체 테두리/여백 제거. 배경은 연하게 깔아 카드 구분을 도움.
-    <div
-      className={cn(
-        "flex flex-col h-full bg-slate-50/50 font-sans gap-3",
-        className,
-      )}
-    >
-      {/* 🟢 [헤더 벤또 카드] border-none으로 모든 선 제거. 오직 Shadow와 Round만 사용. */}
+    // 🟢 [최외곽] 배경 투명, 패딩 없음, 갭만 유지
+    <div className={cn("flex flex-col h-full font-sans gap-3", className)}>
+      {/* 🟢 [헤더 벤또 카드] 독립된 라운드 박스 */}
       {!hideHeader && (
-        <div className="shrink-0 bg-white rounded-xl shadow-[0_2px_8px_-2px_rgba(0,0,0,0.08)] p-4 flex flex-col gap-3 relative z-10 border-none mx-2 mt-2">
-          {/* 1행: 검색창 + 버튼 */}
+        <div className="shrink-0 bg-white border border-slate-200 rounded-xl shadow-sm p-4 flex flex-col gap-3">
+          {/* 1줄: 검색 (Full) + 검색버튼 */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -323,12 +321,12 @@ export function TreePanel({
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 onKeyDown={handleKeyDown}
-                className="pl-9 pr-8 h-9 text-sm bg-slate-50 focus:bg-white transition-all w-full border-slate-200 rounded-lg shadow-none"
+                className="pl-9 pr-8 h-9 text-sm bg-slate-50 focus:bg-white transition-all w-full shadow-none border-slate-200 focus:ring-1 focus:ring-indigo-500 rounded-lg"
               />
               {keyword.length > 0 && (
                 <button
                   onClick={handleClearSearch}
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -344,7 +342,7 @@ export function TreePanel({
             </Button>
           </div>
 
-          {/* 2행: 제목 + 액션 (필터 포함) */}
+          {/* 2줄: 제목 + 필터 + 액션 */}
           <div className="flex items-center justify-between pt-1">
             <div className="font-bold text-base text-slate-800 px-1">
               {title}
@@ -402,11 +400,12 @@ export function TreePanel({
               )}
             </div>
           </div>
+          {headerBottom && <div className="pt-1">{headerBottom}</div>}
         </div>
       )}
 
-      {/* 🟢 [트리 벤또 카드] border-none으로 모든 선 제거. mx-2로 살짝 띄워 일체감 완성. */}
-      <div className="flex-1 min-h-0 relative bg-white rounded-xl shadow-[0_2px_8px_-2px_rgba(0,0,0,0.08)] overflow-hidden border-none mx-2 mb-2">
+      {/* 🟢 [트리 벤또 카드] 독립된 라운드 박스 */}
+      <div className="flex-1 min-h-0 relative bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div ref={containerRef} className="absolute inset-0 p-2">
           {treeData.length > 0 && dim.height > 0 ? (
             <TreePanelContext.Provider
@@ -428,11 +427,11 @@ export function TreePanel({
                 {NodeRenderer}
               </Tree>
             </TreePanelContext.Provider>
-          ) : (
+          ) : treeData.length === 0 ? (
             <div className="flex items-center justify-center h-40 text-slate-400 text-sm">
               데이터가 없습니다.
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

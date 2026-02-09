@@ -31,7 +31,8 @@ export function AppContent({
       )}
     >
       {/* Header */}
-      <header className="h-12 bg-white px-4 flex items-stretch justify-between shrink-0 z-30 border-b border-slate-100">
+      {/* <header className="h-12 bg-white px-4 flex items-stretch justify-between shrink-0 z-30 border-b border-slate-100"> */}
+      <header className="h-12 bg-slate-50/50 px-4 flex items-stretch justify-between shrink-0 z-30 border-none">
         <h1 className="text-lg font-bold text-slate-800 tracking-tight flex items-center pt-3">
           {title}
         </h1>
@@ -52,7 +53,8 @@ export function AppContent({
             className="min-w-[300px]"
           >
             <div className="h-full p-4 pr-1">
-              <div className="flex flex-col h-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              {/* <div className="flex flex-col h-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"> */}
+              <div className="flex flex-col h-full bg-transparent rounded-xl border-none  overflow-hidden p-2 min-w-0">
                 {leftPanel}
               </div>
             </div>
@@ -62,12 +64,7 @@ export function AppContent({
 
           {/* Right Panel*/}
           <ResizablePanel defaultSize={75}>
-            {/* ✨ [수정 포인트]
-               1. overflow-y-auto 제거 -> 스크롤은 DetailPanel 내부에서 처리
-               2. overflow-hidden 추가 -> 패널 밖으로 나가는 것 방지
-               3. min-w-0 추가 -> ⭐ 핵심! 내부 컨텐츠가 패널보다 커도 강제로 줄어들게 허용
-            */}
-            <div className="flex flex-col h-full overflow-hidden p-4 pl-1 min-w-0">
+            <div className="flex flex-col h-full bg-transparent rounded-xl border-none overflow-hidden p-6 pl-1 min-w-0">
               {rightPanel}
             </div>
           </ResizablePanel>
